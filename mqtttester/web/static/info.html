@@ -1,0 +1,370 @@
+<div class="hero">
+  <h1>MQTT Rehberi</h1>
+  <p>Bir güneş santralindeki invertör, ürettiği gücü aynı anda kumanda merkezine, bulut uygulamasına ve telefonunuza nasıl duyurur? Bu rehber MQTT'yi konuya ilk kez bakan birine de saha mühendisine de baştan sona, benzetmelerle ve bayt bayt anlatır.</p>
+  <div class="chips"><span>📰 Yayınla ve abone ol</span><span>📮 QoS 0 · 1 · 2</span><span>📌 Saklanan mesaj</span><span>🕯 Son vasiyet</span><span>🛠 Etkileşimli araçlar</span></div>
+  <svg class="deco" viewBox="0 0 240 150" aria-hidden="true">
+    <path class="flow" d="M120 75 L40 30 M120 75 L200 30 M120 75 L40 122 M120 75 L200 122" fill="none" stroke="#9fd0ff" stroke-width="2.6"/>
+    <g fill="#9fd0ff"><circle cx="40" cy="30" r="11"/><circle cx="200" cy="30" r="11"/><circle cx="40" cy="122" r="11"/><circle cx="200" cy="122" r="11"/></g>
+    <circle cx="120" cy="75" r="32" fill="none" stroke="#fff" stroke-width="3"/><text x="120" y="81" text-anchor="middle" font-size="16" font-weight="800" style="fill:#fff">MQTT</text>
+  </svg>
+</div>
+
+<!-- 1 -->
+<section class="g" id="g-nedir" style="--hc:var(--s1)">
+<h2><span class="n">1</span>MQTT nedir? Neden var?</h2>
+<p class="lead">MQTT, cihazların birbirini tanımadan haberleşmesini sağlayan hafif bir mesajlaşma protokolüdür. Mesajı gönderen, alıcının kim olduğunu bilmez; aradaki <b>broker</b> doğru kişilere dağıtır.</p>
+<div class="metaphor"><span class="ic">📰</span><div><b class="t">Benzetme: dergi aboneliği</b>
+<p>Bir yazar dergisini <b>dağıtım merkezine</b> bırakır. Okurlar merkeze "ben <b>enerji</b> dergisini istiyorum" diye abone olur. Yazar okurların adresini bilmez, okurlar da yazarın kapısını çalmaz. Yeni bir okur geldiğinde yazarın haberi bile olmaz. MQTT'de dağıtım merkezi <b>broker</b>, derginin adı <b>konu</b> (topic), dergiyi bırakan <b>yayıncı</b>, alan ise <b>abonedir</b>. Bu benzetmeyi rehber boyunca kullanacağız.</p></div></div>
+<div class="cards">
+  <div class="card" style="--cc:var(--s1)"><h4><span class="e">🪶</span>Hafif</h4><p>En küçük paket <b>2 bayttır</b>. Küçük işlemcilerde ve dar bantlı hatlarda çalışır.</p></div>
+  <div class="card" style="--cc:var(--s3)"><h4><span class="e">🔌</span>Gevşek bağlı</h4><p>Yeni bir ekran eklemek için sahadaki cihazın ayarına dokunulmaz; yalnızca abone olunur.</p></div>
+  <div class="card" style="--cc:var(--s4)"><h4><span class="e">📡</span>Kopan hatta dayanıklı</h4><p>Bekleyen mesajlar saklanabilir, kopan cihaz otomatik duyurulur.</p></div>
+  <div class="card" style="--cc:var(--s2)"><h4><span class="e">🚪</span>Dışarıdan içeri kapı açmaz</h4><p>Cihaz broker'a kendisi bağlanır. Sahada dışarıya açık port gerekmez.</p></div>
+</div>
+<h3>Kısa tarihçe</h3>
+<figure><svg viewBox="0 0 900 130" role="img" aria-label="MQTT zaman çizgisi">
+  <path d="M50 58 H860" stroke="var(--line2)" stroke-width="4" stroke-linecap="round"/><path class="flow" d="M50 58 H860" stroke="var(--s1)" stroke-width="2"/>
+  <g text-anchor="middle"><circle cx="110" cy="58" r="9" fill="var(--s4)"/><text x="110" y="34" font-weight="700">1999</text><text x="110" y="88" font-size="12.5" class="muted">Stanford-Clark (IBM)</text><text x="110" y="105" font-size="12.5" class="muted">ve Nipper (Arcom)</text>
+  <circle cx="280" cy="58" r="9" fill="var(--s1)"/><text x="280" y="34" font-weight="700">2013</text><text x="280" y="88" font-size="12.5" class="muted">OASIS'e</text><text x="280" y="105" font-size="12.5" class="muted">devredildi</text>
+  <circle cx="450" cy="58" r="9" fill="var(--s3)"/><text x="450" y="34" font-weight="700">Ekim 2014</text><text x="450" y="88" font-size="12.5" class="muted">3.1.1</text><text x="450" y="105" font-size="12.5" class="muted">OASIS standardı</text>
+  <circle cx="620" cy="58" r="9" fill="var(--s7)"/><text x="620" y="34" font-weight="700">2016</text><text x="620" y="88" font-size="12.5" class="muted">3.1.1 aynı zamanda</text><text x="620" y="105" font-size="12.5" class="muted">ISO/IEC 20922</text>
+  <circle cx="790" cy="58" r="9" fill="var(--s2)"/><text x="790" y="34" font-weight="700">Mart 2019</text><text x="790" y="88" font-size="12.5" class="muted">MQTT 5.0</text><text x="790" y="105" font-size="12.5" class="muted">OASIS standardı</text></g>
+</svg><figcaption>İlk iş, petrol boru hatlarını uydu üzerinden izlemekti: bant pahalı, pil sınırlı, hat sık kopuyordu. MQTT'nin bütün özellikleri bu üç dertten doğdu.</figcaption></figure>
+</section>
+
+<!-- 2 -->
+<section class="g" id="g-roller" style="--hc:var(--s3)">
+<h2><span class="n">2</span>Oyuncular: broker, yayıncı, abone</h2>
+<p class="lead">MQTT'de iki tür program vardır: ortada bir <b>broker</b>, çevresinde <b>istemciler</b>. Yayıncı ve abone ayrı türler değildir; aynı istemci ikisini birden yapabilir.</p>
+<figure><svg viewBox="0 0 900 300" role="img" aria-label="Yayıncılar, broker ve aboneler">
+  <defs><marker id="ma" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--s1)"/></marker><marker id="mb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--s3)"/></marker></defs>
+  <g text-anchor="middle"><text x="130" y="22" class="muted" font-size="13">yayınlar</text><text x="770" y="22" class="muted" font-size="13">abone</text></g>
+  <g fill="color-mix(in srgb, var(--s1) 14%, var(--surface))" stroke="var(--s1)" stroke-width="2"><rect x="30" y="36" width="200" height="56" rx="12"/><rect x="30" y="122" width="200" height="56" rx="12"/><rect x="30" y="208" width="200" height="56" rx="12"/></g>
+  <g text-anchor="middle"><text x="130" y="60" font-weight="700">İnvertör</text><text x="130" y="79" class="muted" font-size="12">tesis/ges/inv1/olcum</text><text x="130" y="146" font-weight="700">Batarya</text><text x="130" y="165" class="muted" font-size="12">tesis/bess/olcum</text><text x="130" y="232" font-weight="700">Şebeke sayacı</text><text x="130" y="251" class="muted" font-size="12">tesis/sebeke/sayac/olcum</text></g>
+  <rect x="360" y="100" width="180" height="100" rx="16" fill="color-mix(in srgb, var(--s4) 14%, var(--surface))" stroke="var(--s4)" stroke-width="2.5"/><text x="450" y="142" text-anchor="middle" font-weight="800" font-size="18">BROKER</text><text x="450" y="166" text-anchor="middle" class="muted" font-size="12.5">kim neye abone?</text>
+  <g fill="none" stroke="var(--s1)" stroke-width="2.5"><path class="flow" marker-end="url(#ma)" d="M230 64 C300 64 300 130 356 134"/><path class="flow" marker-end="url(#ma)" d="M230 150 H356"/><path class="flow" marker-end="url(#ma)" d="M230 236 C300 236 300 172 356 168"/></g>
+  <g fill="none" stroke="var(--s3)" stroke-width="2.5"><path class="flow" marker-end="url(#mb)" d="M540 134 C600 130 600 64 666 64"/><path class="flow" marker-end="url(#mb)" d="M540 150 H666"/><path class="flow" marker-end="url(#mb)" d="M540 168 C600 172 600 236 666 236"/></g>
+  <g fill="color-mix(in srgb, var(--s3) 14%, var(--surface))" stroke="var(--s3)" stroke-width="2"><rect x="670" y="36" width="200" height="56" rx="12"/><rect x="670" y="122" width="200" height="56" rx="12"/><rect x="670" y="208" width="200" height="56" rx="12"/></g>
+  <g text-anchor="middle"><text x="770" y="60" font-weight="700">Kumanda merkezi</text><text x="770" y="79" class="muted" font-size="12">tesis/#</text><text x="770" y="146" font-weight="700">Enerji yönetimi</text><text x="770" y="165" class="muted" font-size="12">tesis/bess/olcum</text><text x="770" y="232" font-weight="700">Telefon uygulaması</text><text x="770" y="251" class="muted" font-size="12">tesis/+/+/durum</text></g>
+</svg><figcaption>İnvertör mesajını bir kez gönderir; kaç kişinin aldığıyla broker ilgilenir.</figcaption></figure>
+<h3>Sor-cevapla yönteminden farkı</h3>
+<table class="t"><tr><th></th><th>Sorgulama (ör. Modbus)</th><th>Yayınla ve abone ol (MQTT)</th></tr>
+<tr><td><b>Kim başlatır?</b></td><td>Merkez sorar, cihaz yanıtlar</td><td>Cihaz değer oluşunca gönderir</td></tr>
+<tr><td><b>Yeni alıcı eklemek</b></td><td>Cihaza bir bağlantı daha biner</td><td>Yalnız broker'a bir abone eklenir</td></tr>
+<tr><td><b>Değer değişmediyse</b></td><td>Yine de sorulur</td><td>Gönderilmeyebilir</td></tr>
+<tr><td><b>Zayıf nokta</b></td><td>Çok cihazda yavaşlar</td><td>Broker durursa herkes susar; önemli yerlerde yedekli kurulur</td></tr></table>
+<div class="note"><b>Broker içeriğe karışmaz</b>Mesajın içindeki sayı mı, resim mi, JSON mu olduğuna bakmaz; yalnızca konusuna bakıp dağıtır. Bu yüzden veri biçiminde anlaşmak <b>sizin işinizdir</b> (11. bölüm).</div>
+</section>
+
+<!-- 3 -->
+<section class="g" id="g-konu" style="--hc:var(--s4)">
+<h2><span class="n">3</span>Konular: derginin adı</h2>
+<p class="lead">Her mesajın bir konusu vardır. Konu, <code>/</code> ile düzeylere ayrılmış sıradan bir metindir ve önceden tanımlanması gerekmez: ilk mesajla birlikte var olur.</p>
+<figure><svg viewBox="0 0 900 230" role="img" aria-label="Konu ağacı">
+  <g fill="none" stroke="var(--line2)" stroke-width="2"><path d="M450 46 V70 M170 70 H730 M170 70 V90 M450 70 V90 M730 70 V90 M170 122 V146 M90 146 H250 M90 146 V166 M250 146 V166 M450 122 V166 M730 122 V146 M640 146 H820 M640 146 V166 M820 146 V166"/></g>
+  <g font-size="13.5" text-anchor="middle" font-weight="700"><rect x="390" y="14" width="120" height="32" rx="8" fill="color-mix(in srgb, var(--s4) 20%, var(--surface))" stroke="var(--s4)"/><text x="450" y="35">tesis</text>
+  <g fill="color-mix(in srgb, var(--s1) 14%, var(--surface))" stroke="var(--s1)"><rect x="110" y="90" width="120" height="32" rx="8"/><rect x="390" y="90" width="120" height="32" rx="8"/><rect x="670" y="90" width="120" height="32" rx="8"/></g><text x="170" y="111">ges</text><text x="450" y="111">bess</text><text x="730" y="111">sebeke</text>
+  <g fill="color-mix(in srgb, var(--s3) 14%, var(--surface))" stroke="var(--s3)"><rect x="35" y="166" width="110" height="32" rx="8"/><rect x="195" y="166" width="110" height="32" rx="8"/><rect x="370" y="166" width="160" height="32" rx="8"/><rect x="585" y="166" width="110" height="32" rx="8"/><rect x="765" y="166" width="110" height="32" rx="8"/></g><text x="90" y="187">inv1</text><text x="250" y="187">inv2</text><text x="450" y="187">olcum · komut</text><text x="640" y="187">sayac</text><text x="820" y="187">kesici</text></g>
+</svg><figcaption>Tam konu, kökten yaprağa okunur: <code>tesis/ges/inv1/olcum</code></figcaption></figure>
+<div class="cards">
+  <div class="card" style="--cc:var(--s2)"><h4>Büyük küçük harf önemli</h4><p><code>Tesis/GES</code> ile <code>tesis/ges</code> iki ayrı konudur. Hep küçük harf kullanın.</p></div>
+  <div class="card" style="--cc:var(--s8)"><h4>Baştaki / işareti</h4><p><code>/tesis</code> adı boş bir düzeyle başlar ve <code>tesis</code> ile aynı değildir. Koymayın.</p></div>
+  <div class="card" style="--cc:var(--s7)"><h4>$ ile başlayanlar</h4><p><code>$SYS/…</code> gibi konular broker'a ayrılmıştır; broker kendi istatistiklerini orada yayınlar.</p></div>
+  <div class="card" style="--cc:var(--s5)"><h4>Türkçe karakter</h4><p>UTF-8 olduğu için yasak değildir, ama her araçta sorunsuz olsun diye <code>sicaklik</code> gibi yazın.</p></div>
+</div>
+</section>
+
+<!-- 4 -->
+<section class="g" id="g-joker" style="--hc:var(--s7)">
+<h2><span class="n">4</span>Jokerler: + ve #</h2>
+<p class="lead">Abone olurken konunun tamamını yazmak zorunda değilsiniz. İki joker, birçok konuyu tek filtreyle toplar.</p>
+<div class="two">
+<div class="card" style="--cc:var(--s1)"><h4><span class="e">＋</span>Tek düzey</h4><p><code>tesis/ges/+/olcum</code>: her invertörün ölçümü. "Bu rafta adı ne olursa olsun."</p></div>
+<div class="card" style="--cc:var(--s2)"><h4><span class="e">#</span>Buradan aşağısı</h4><p><code>tesis/ges/#</code>: <code>tesis/ges</code> konusunun kendisi ve altındaki her şey. Yalnız <b>en sonda</b> durabilir.</p></div>
+</div>
+<div class="tool"><div class="tt">Filtre deneyin</div>
+<div class="row wrap"><label>Filtre <input id="tm-f" value="tesis/+/olcum" spellcheck="false" style="width:260px"></label><span id="tm-ex"></span></div>
+<label style="display:block;margin-top:8px">Konular (her satırda bir tane)<textarea id="tm-t" rows="7" style="width:100%" spellcheck="false">tesis/bess/olcum
+tesis/ges/inv1/olcum
+tesis/ges/inv1/durum
+tesis/ges
+tesis/bess/komut
+Tesis/bess/olcum
+$SYS/broker/uptime</textarea></label><div class="out" id="tm-out"></div></div>
+<div class="note warn"><b>Jokerler yalnız abonelikte geçer</b><code>tesis/+/komut</code> konusuna <b>yayın yapılamaz</b>. Ayrıca <code>#</code>, <code>$SYS</code> konularını kapsamaz; onlar için ayrıca <code>$SYS/#</code> yazmak gerekir.</div>
+</section>
+
+<!-- 5 -->
+<section class="g" id="g-baglan" style="--hc:var(--s8)">
+<h2><span class="n">5</span>Bağlanma: CONNECT ve CONNACK</h2>
+<p class="lead">İstemci broker'a bir TCP bağlantısı açar (şifresiz <b>1883</b>, TLS ile <b>8883</b>) ve kendini tanıtır. Broker <code>CONNACK</code> ile kabul ya da ret yanıtı verir.</p>
+<div data-seq="connect"></div>
+<table class="t"><tr><th>CONNECT içindeki alan</th><th>Dergi benzetmesi</th><th>Dikkat</th></tr>
+<tr><td><b>İstemci kimliği</b></td><td>Abone numarası</td><td>Broker'da <b>tek</b> olmalı. Aynı kimlikle gelen ikinci istemci birincisini düşürür.</td></tr>
+<tr><td><b>Temiz başla</b></td><td>"Eski kaydımı silin"</td><td>Kapalıysa eski abonelikler ve bekleyen mesajlar sürer (8. bölüm).</td></tr>
+<tr><td><b>Canlı tutma</b></td><td>"En geç şu kadar sürede bir ararım"</td><td>9. bölüm.</td></tr>
+<tr><td><b>Son vasiyet</b></td><td>"Benden ses kesilirse bunu ilan edin"</td><td>10. bölüm.</td></tr>
+<tr><td><b>Kullanıcı adı, parola</b></td><td>Üyelik kartı</td><td>TLS yoksa ağda <b>açık</b> gider (18. bölüm).</td></tr></table>
+<div class="note bad"><b>Klasik hata: iki cihaz, bir kimlik</b>Aynı kimlikle kurulan iki cihaz birbirini sürekli düşürür: biri bağlanır, öteki kopar, o yeniden bağlanır, bu kez ilki kopar. Kayıtta düzenli aralıklarla kopma görürseniz önce kimliklere bakın.</div>
+</section>
+
+<!-- 6 -->
+<section class="g" id="g-qos" style="--hc:var(--s2)">
+<h2><span class="n">6</span>QoS: posta türünü seçmek</h2>
+<p class="lead">Hizmet düzeyi (QoS), mesajın yolda kaybolmasına karşı ne kadar çaba harcanacağını belirler. Üç seçenek vardır.</p>
+<div class="metaphor"><span class="ic">📮</span><div><b class="t">Benzetme: üç posta türü</b>
+<p><b>QoS 0</b> adi postadır: kutuya atar, unutursunuz. <b>QoS 1</b> iadeli taahhütlüdür: imza dönmezse yeniden gönderirsiniz; imzalı kâğıt yolda kaybolduysa alıcıya <b>iki tane</b> ulaşır. <b>QoS 2</b> noter teslimidir: iki taraf da defterine yazar, karşılıklı kapatır; ne eksik ne fazla.</p></div></div>
+<div class="tool"><div class="tt">Akışı izleyin</div><div class="seg" id="tq-seg"></div><div class="out" id="tq-out"></div></div>
+<table class="t"><tr><th></th><th>Kayıp olabilir mi?</th><th>Tekrar olabilir mi?</th><th>Paket sayısı</th><th>Nerede?</th></tr>
+<tr><td><b>QoS 0</b> en çok bir kez</td><td>Evet</td><td>Hayır</td><td>1</td><td>Saniyede bir yenilenen ölçüm</td></tr>
+<tr><td><b>QoS 1</b> en az bir kez</td><td>Hayır</td><td><b>Evet</b></td><td>2</td><td>Alarm, olay, sayaç; en yaygın tercih</td></tr>
+<tr><td><b>QoS 2</b> tam bir kez</td><td>Hayır</td><td>Hayır</td><td>4</td><td>Tekrarı zararlı olan işlem</td></tr></table>
+<h3>Uçtan uca değil, adım adım</h3>
+<p>QoS iki yarıya ayrı uygulanır: yayıncı → broker ve broker → abone. Abone, mesajı <b>yayının QoS'i ile kendi istediği QoS'in küçüğüyle</b> alır.</p>
+<div class="tool"><div class="tt">Hangi düzeyle ulaşır?</div><div class="row wrap"><label>Yayın <select id="te-p"><option>0</option><option>1</option><option selected>2</option></select></label><label>Abonelik <select id="te-s"><option>0</option><option selected>1</option><option>2</option></select></label></div><div class="out" id="te-out"></div></div>
+<div class="note"><b>Ne zaman yeniden gönderilir?</b>Onay gelmeden bağlantı koptuysa, <b>yeniden bağlanınca</b>. MQTT 5 başka zamanda yeniden göndermeyi yasaklar. Tekrar gönderilen yayında <b>DUP</b> bayrağı yanar. Farkı kendi gözünüzle görmek için <a href="#deney">QoS deneyi</a> sayfasını çalıştırın.</div>
+<div class="note warn"><b>QoS 1 kullanıyorsanız tekrara hazır olun</b>Mesajı iki kez işlemek zararsız olmalı. "Kesiciyi <b>aç</b>" iki kez gelse de sonuç aynıdır; "kademeyi <b>bir artır</b>" iki kez gelirse yanlış olur. Komutları hedef değerle yazın.</div>
+</section>
+
+<!-- 7 -->
+<section class="g" id="g-retain" style="--hc:var(--s5)">
+<h2><span class="n">7</span>Saklanan mesaj: son sayı rafta</h2>
+<p class="lead">Yayıncı mesaja <b>RETAIN</b> bayrağı koyarsa broker o konunun <b>son mesajını</b> saklar ve yeni gelen her aboneye hemen verir.</p>
+<div class="metaphor"><span class="ic">📌</span><div><b class="t">Benzetme: son sayı</b>
+<p>Aylık dergiye ayın ortasında abone oldunuz. Merkez "bir sonraki sayıyı bekleyin" demek yerine raftaki <b>son sayıyı</b> hemen elinize verir. Yalnız sonuncuyu: arşiv tutmaz.</p></div></div>
+<div data-seq="retain"></div>
+<div class="two"><div class="note good"><b>Saklayın</b>Kesici konumu, cihaz çevrimiçi mi, ayar değeri: seyrek değişen ve her an bilinmesi gereken <b>durumlar</b>.</div>
+<div class="note bad"><b>Saklamayın</b><b>Komutlar.</b> Saklanan bir "AÇ" komutu, cihaz haftalar sonra yeniden bağlandığında ona bir daha verilir.</div></div>
+<h3>Bayrak nasıl okunur?</h3>
+<p>Abonede RETAIN bayrağı yanıyorsa bu mesaj "az önce oldu" değil, "<b>son bilinen buydu</b>" demektir. Zaten abone olanlara giden kopyada bayrak normalde söner. Değerin ne zaman ölçüldüğünü bilmek istiyorsanız yüke zaman yazın.</p>
+<p><b>Silmek için</b> aynı konuya <b>boş ve RETAIN'li</b> bir mesaj yayınlanır. <a href="#konular">Konular</a> sayfasındaki "Saklanan mesajı sil" düğmesi tam olarak bunu yapar.</p>
+</section>
+
+<!-- 8 -->
+<section class="g" id="g-oturum" style="--hc:var(--s6)">
+<h2><span class="n">8</span>Oturum: ben yokken gelenleri tutun</h2>
+<p class="lead">Broker isterseniz siz çevrimdışıyken de aboneliğinizi hatırlar ve QoS 1–2 mesajları sizin için biriktirir.</p>
+<div class="metaphor"><span class="ic">🏖</span><div><b class="t">Benzetme: tatile çıkmak</b>
+<p>Temiz oturumda tatile çıkınca aboneliğiniz silinir. Kalıcı oturumda merkez dergilerinizi biriktirir, dönünce hepsini verir. <b>Oturum ömrü</b> ne kadar bekleyeceklerini söyler; süre dolarsa hem dergiler hem abonelik gider.</p></div></div>
+<div class="tool"><div class="tt">Ben yokken ne olur?</div>
+<div class="row wrap"><label class="chk"><input type="checkbox" id="ts-clean"> Dönüşte temiz başla</label><label>Oturum ömrü (s) <input id="ts-exp" type="number" min="0" value="3600" style="width:100px"></label><label>Yokluk (s) <input id="ts-off" type="number" min="0" value="600" style="width:100px"></label><label>Mesajların QoS'i <select id="ts-q"><option>0</option><option selected>1</option><option>2</option></select></label></div><div class="out" id="ts-out"></div></div>
+<table class="t"><tr><th></th><th>MQTT 3.1.1</th><th>MQTT 5.0</th></tr>
+<tr><td><b>Eski oturumu at</b></td><td>Temiz oturum = 1</td><td>Temiz başla = 1</td></tr>
+<tr><td><b>Ayrılınca ne kadar saklansın?</b></td><td>Temiz oturum = 0 ise süresiz (broker'a bağlı)</td><td>Oturum ömrü, saniye olarak</td></tr>
+<tr><td><b>Eski oturum bulundu mu?</b></td><td colspan="2">CONNACK içindeki <b>önceki oturum var</b> biti söyler; 0 ise yeniden abone olun</td></tr></table>
+<div class="note warn"><b>Kuyruk sonsuz değildir</b>Haftalarca kapalı kalan bir istemci için biriken mesajlar broker'ın belleğini doldurabilir. Bu yüzden broker'larda kuyruk sınırı vardır; dolunca mesaj atılır. <a href="#broker">Broker</a> sayfasında her oturumun kuyruğunu ve atılan mesajları görürsünüz.</div>
+</section>
+
+<!-- 9 -->
+<section class="g" id="g-canli" style="--hc:var(--s3)">
+<h2><span class="n">9</span>Canlı tutma: hâlâ orada mısın?</h2>
+<p class="lead">Kablosu çekilen bir cihaz veda edemez; TCP bunu uzun süre fark etmeyebilir. Canlı tutma süresi, sessizliğin ne zaman "koptu" sayılacağını belirler.</p>
+<div class="metaphor"><span class="ic">☎️</span><div><b class="t">Benzetme: dağcının telsizi</b><p>"En geç 10 dakikada bir ses vereceğim." Söyleyecek sözü yoksa yalnızca "buradayım" der. Merkez 15 dakika boyunca ses duymazsa aramaya çıkar.</p></div></div>
+<p>İstemci başka bir şey göndermiyorsa <code>PINGREQ</code> yollar, broker <code>PINGRESP</code> ile yanıtlar. Broker, sürenin <b>bir buçuk katı</b> boyunca hiçbir paket gelmezse bağlantıyı kapatır ve vasiyeti yayınlar.</p>
+<div class="tool"><div class="tt">Kopma ne zaman anlaşılır?</div><label>Canlı tutma <input type="range" id="tk" min="5" max="300" step="5" value="30"></label><div class="out" id="tk-out"></div></div>
+<div class="note"><b>Deneyin</b><a href="#sim">Saha simülatöründe</a> bir cihazda <b>Dondur</b>'a basın. TCP açık kalır ama ses kesilir; canlı tutma 10 s olduğu için <b>durum</b> konusu yaklaşık 15 s içinde offline olur. <b>Kabloyu çek</b> ise anında anlaşılır.</div>
+</section>
+
+<!-- 10 -->
+<section class="g" id="g-vasiyet" style="--hc:var(--s8)">
+<h2><span class="n">10</span>Son vasiyet: susarsam bunu ilan edin</h2>
+<p class="lead">İstemci bağlanırken broker'a kapalı bir zarf bırakır. Aniden kaybolursa broker zarfı açar ve içindeki mesajı istemci adına yayınlar.</p>
+<div data-seq="will"></div>
+<div class="tool"><div class="tt">Vasiyet yayınlanır mı?</div><div class="row wrap" id="tw-btns"></div><div class="out" id="tw-out"></div></div>
+<h3>Doğum ve ölüm belgesi</h3>
+<p>Sahada yerleşmiş kalıp şudur:</p>
+<ol class="steps"><li><b>Bağlanırken</b> vasiyet bırak: <code>…/durum</code> = <code>offline</code>, saklansın.</li><li><b>Bağlanınca</b> aynı konuya <code>online</code> yayınla, o da saklansın.</li><li><b>Düzgün kapanırken</b> önce kendin <code>offline</code> yaz, sonra <code>DISCONNECT</code> gönder. Düzgün vedada vasiyet yayınlanmaz.</li></ol>
+<p>Böylece <code>…/durum</code> konusu her an doğruyu söyler. Bu yazılımın saha cihazları tam olarak böyle davranır.</p>
+<div class="note warn"><b>Değer sahada dondu mu?</b>Vasiyet yalnız <b>durum</b> konusunu değiştirir; son ölçüm ekranda aynen kalır. Ekranınız <code>offline</code> cihazın değerlerini soluk ya da "kopuk" göstermeli. Bu programın dashboard'u bunu kendiliğinden yapar.</div>
+</section>
+
+<!-- 11 -->
+<section class="g" id="g-yuk" style="--hc:var(--s4)">
+<h2><span class="n">11</span>Yük: zarfın içine ne koymalı?</h2>
+<p class="lead">MQTT mesajın içine karışmaz. Bu özgürlük güzeldir ama iki tarafın önceden anlaşması gerekir.</p>
+<table class="t"><tr><th>Biçim</th><th>Örnek</th><th>Artısı</th><th>Eksisi</th></tr>
+<tr><td><b>Düz metin</b></td><td><code>49.98</code></td><td>En basit, her araçta okunur</td><td>Birim, zaman ve kalite taşımaz</td></tr>
+<tr><td><b>JSON</b></td><td><code>{"guc_kw": 412.5}</code></td><td>Kendini anlatır, yaygındır</td><td>Yer kaplar</td></tr>
+<tr><td><b>İkili</b></td><td><code>42 47 EB 85</code></td><td>En küçük</td><td>Tanımı bilmeyen okuyamaz</td></tr></table>
+<h3>İyi bir ölçüm mesajı</h3>
+<pre class="netout">{
+  "zaman": "2026-06-14T09:31:05.250Z",
+  "guc_kw": 412.5,
+  "sicaklik_c": 57.5,
+  "kalite": "iyi"
+}</pre>
+<ul><li><b>Zamanı cihaz yazsın</b>, UTC olarak. MQTT mesaja zaman eklemez; kuyrukta bekleyen mesaj saatler sonra ulaşabilir.</li><li><b>Birimi ada koyun</b>: <code>guc_kw</code> yanlış anlaşılmaz.</li><li><b>Kalite bilgisi ekleyin.</b> IEC 104 ve DNP3'te hazır gelen "bu değere güven" bilgisi burada sizin sorumluluğunuzdur.</li></ul>
+</section>
+
+<!-- 12 -->
+<section class="g" id="g-komut" style="--hc:var(--s2)">
+<h2><span class="n">12</span>Komut ve yanıt</h2>
+<p class="lead">MQTT'de "komut" diye ayrı bir paket yoktur. Cihaz bir komut konusuna abone olur, siz oraya yayınlarsınız.</p>
+<div data-seq="cmd"></div>
+<div class="note bad"><b>PUBACK "kesici açıldı" demek değildir</b>Onay yalnızca <b>broker'ın mesajı aldığını</b> söyler. Cihaz kapalı bile olabilir. İşin yapıldığını yalnız <b>durum konusundan</b> ya da cihazın yanıtından anlarsınız.</div>
+<p>MQTT 5'te isteğe <b>yanıt konusu</b> ve <b>eşleştirme verisi</b> eklenebilir. Cihaz sonucu o konuya, aynı eşleştirme verisiyle yazar; siz de hangi isteğin yanıtı olduğunu bilirsiniz.</p>
+<ul><li>Komutu <b>saklamayın</b> (7. bölüm).</li><li>Komuta <b>mesaj ömrü</b> verin: 10 saniyede ulaşmadıysa artık uygulanmasın.</li><li>Hedef değer yazın: "bir artır" yerine "5 yap".</li><li>Kim komut verebilir? Broker'ın yetki listesiyle sınırlayın.</li></ul>
+<div class="note"><b>Deneyin</b><a href="#yayin">Yayınla</a> sayfasında <b>Bataryayı şarj et</b> butonuna basın, sonra <a href="#konular">Konular</a>'da <code>yanit/mqtt-tester</code> konusuna bakın.</div>
+</section>
+
+<!-- 13 -->
+<section class="g" id="g-v5" style="--hc:var(--s7)">
+<h2><span class="n">13</span>MQTT 5 ne getirdi?</h2>
+<p class="lead">3.1.1 hâlâ çok yaygındır ve birçok iş için yeterlidir. 5.0 aynı fikri korur, eksikleri kapatır. İki sürümden istemciler aynı broker'da buluşabilir.</p>
+<table class="t"><tr><th>Konu</th><th>3.1.1</th><th>5.0</th></tr>
+<tr><td><b>Neden reddedildim?</b></td><td>Birkaç bağlantı kodu; yayın reddi bildirilemez</td><td>Her onayda <b>neden kodu</b>, istenirse açıklama metni</td></tr>
+<tr><td><b>Broker beni kapatırsa</b></td><td>Bağlantı sessizce düşer</td><td>Broker nedenini <code>DISCONNECT</code> ile söyler</td></tr>
+<tr><td><b>Oturum saklama</b></td><td>Var ya da yok</td><td>Saniye cinsinden ömür</td></tr>
+<tr><td><b>Mesaj ömrü</b></td><td>Yok</td><td>Süresi geçen mesaj teslim edilmez</td></tr>
+<tr><td><b>Ek bilgi</b></td><td>Yok</td><td>İçerik türü, kullanıcı özellikleri, yanıt konusu</td></tr>
+<tr><td><b>Uzun konu adı</b></td><td>Her mesajda baştan yazılır</td><td><b>Konu takma adı</b>: bir kez yaz, sonra numarasını gönder</td></tr>
+<tr><td><b>Akış denetimi</b></td><td>Yok</td><td>"Aynı anda en çok şu kadar onaysız mesaj"</td></tr>
+<tr><td><b>Yükü paylaşma</b></td><td>Bazı broker'larda ek özellik</td><td>Ortak abonelik standartta</td></tr></table>
+<details><summary>Bütün özellikler</summary><div id="t-props"></div></details>
+</section>
+
+<!-- 14 -->
+<section class="g" id="g-ortak" style="--hc:var(--s1)">
+<h2><span class="n">14</span>Ortak abonelik: işi paylaşmak</h2>
+<p class="lead">Normalde her abone her mesajı alır. Ortak abonelikte aynı gruptakiler mesajları <b>paylaşır</b>: her mesaj gruptan yalnız birine gider.</p>
+<figure><svg viewBox="0 0 900 190" role="img" aria-label="Ortak abonelik">
+  <g text-anchor="middle"><rect x="30" y="70" width="170" height="50" rx="10" fill="color-mix(in srgb, var(--s4) 16%, var(--surface))" stroke="var(--s4)" stroke-width="2"/><text x="115" y="101" font-weight="700">Broker</text>
+  <g fill="none" stroke-width="2.5"><path class="flow" stroke="var(--s1)" d="M200 85 C300 85 300 35 420 35"/><path class="flow" stroke="var(--s3)" d="M200 95 H420"/><path class="flow" stroke="var(--s2)" d="M200 105 C300 105 300 155 420 155"/></g>
+  <text x="330" y="28" font-size="12.5">mesaj 1, 4</text><text x="330" y="88" font-size="12.5">mesaj 2, 5</text><text x="330" y="176" font-size="12.5">mesaj 3, 6</text>
+  <rect x="410" y="4" width="300" height="182" rx="14" fill="none" stroke="var(--line2)" stroke-dasharray="6 5"/><g fill="var(--surface2)" stroke="var(--line2)"><rect x="425" y="16" width="270" height="38" rx="8"/><rect x="425" y="76" width="270" height="38" rx="8"/><rect x="425" y="136" width="270" height="38" rx="8"/></g><text x="560" y="40">kaydedici A</text><text x="560" y="100">kaydedici B</text><text x="560" y="160">kaydedici C</text></g>
+  <text x="725" y="90" font-size="12.5" class="mono">$share/kayit/tesis/#</text><text x="725" y="110" font-size="12" class="muted">grup adı: kayit</text>
+</svg></figure>
+<p>Biçimi <code>$share/<i>grup</i>/<i>filtre</i></code>. Veritabanına yazan üç kopyadan biri dursa işi ötekiler sürdürür. Dikkat: ortak aboneler <b>saklanan mesajları almaz</b> ve mesajların sırası gruba yayılır.</p>
+</section>
+
+<!-- 15 -->
+<section class="g" id="g-bayt" style="--hc:var(--s8)">
+<h2><span class="n">15</span>Baytların dili</h2>
+<p class="lead">Her MQTT paketi aynı kalıptadır: 2–5 baytlık <b>sabit başlık</b>, türe göre değişen <b>değişken başlık</b> ve varsa <b>yük</b>.</p>
+<div class="bits"><div class="b x" style="--bc:var(--s1)">7<small>tür</small></div><div class="b x" style="--bc:var(--s1)">6<small>tür</small></div><div class="b x" style="--bc:var(--s1)">5<small>tür</small></div><div class="b x" style="--bc:var(--s1)">4<small>tür</small></div><div class="b">3<small>DUP</small></div><div class="b">2<small>QoS</small></div><div class="b">1<small>QoS</small></div><div class="b">0<small>RETAIN</small></div></div>
+<p>Üst dört bit <b>paket türüdür</b> (3 = PUBLISH). Alt dört bit yalnız PUBLISH'te anlam taşır; ötekilerde değeri sabittir ve yanlışsa bağlantı kapatılır.</p>
+<h3>Kalan uzunluk: 7 bitlik basamaklar</h3>
+<p>İkinci bayttan başlayan uzunluk, küçük paketlerde 1, büyüklerde 4 bayta kadar uzar. Her baytın alt 7 biti sayıyı taşır; en üst bit "<b>devamı var</b>" der. En büyük değer 268.435.455 bayttır.</p>
+<div class="tool"><div class="tt">Uzunluk hesaplayıcı</div><label>Kalan uzunluk <input id="tv-n" type="number" min="0" max="268435455" value="321" style="width:140px"></label><div class="out" id="tv-out"></div></div>
+<div class="tool"><div class="tt">PUBLISH paketi kurun</div><div class="row wrap"><label>Konu <input id="tb-t" value="tesis/bess/olcum" style="width:210px" spellcheck="false"></label><label>Yük <input id="tb-p" value='{"soc":55}' style="width:190px" spellcheck="false"></label><label>QoS <select id="tb-q"><option>0</option><option selected>1</option><option>2</option></select></label><label class="chk"><input type="checkbox" id="tb-r"> RETAIN</label><label>Sürüm <select id="tb-v"><option value="4">3.1.1</option><option value="5">5.0</option></select></label></div><div class="out" id="tb-out"></div></div>
+<div class="tool"><div class="tt">Canlı çözücü</div><div class="row wrap" id="td-ex"></div><textarea id="td-hex" rows="3" style="width:100%;margin-top:8px" spellcheck="false"></textarea><div class="row"><label>Sürüm <select id="td-v"><option value="5">5.0</option><option value="4">3.1.1</option></select></label><button type="button" class="primary" id="td-go">Çöz</button></div><div class="out" id="td-out"></div></div>
+<div class="note"><b>Neden sürüm soruluyor?</b>3.1.1 ve 5.0 paketleri aynı bayta başlar ama 5.0'da araya özellikler girer. Sürüm yalnız CONNECT içinde yazar; tek bir PUBLISH'e bakarak bilinemez.</div>
+</section>
+
+<!-- 16 -->
+<section class="g" id="g-paket" style="--hc:var(--s6)">
+<h2><span class="n">16</span>Paket türleri ve neden kodları</h2>
+<p class="lead">Bütün protokol on beş paketten ibarettir.</p>
+<div id="t-types"></div>
+<h3>En sık görülen neden kodları (MQTT 5)</h3>
+<p><code>0x80</code> ve üstü hatadır; altı başarı ya da bilgidir.</p>
+<table class="t"><tr><th>Kod</th><th>Anlamı</th><th>Ne yapmalı?</th></tr>
+<tr><td><code>0x00</code></td><td>Başarılı</td><td>Aboneliğin yanıtında 0, 1, 2 "verilen QoS" demektir</td></tr>
+<tr><td><code>0x04</code></td><td>Vasiyetimle birlikte ayrılıyorum</td><td>Düzgün kapan ama vasiyeti yine de yayınlat</td></tr>
+<tr><td><code>0x10</code></td><td>Eşleşen abone yok</td><td>Hata değil: mesaj alındı, dinleyen yok. Konu adını denetleyin</td></tr>
+<tr><td><code>0x86</code></td><td>Kullanıcı adı ya da parola yanlış</td><td>Bilgileri denetleyin</td></tr>
+<tr><td><code>0x87</code></td><td>Yetki yok</td><td>Broker'ın yetki listesine bakın</td></tr>
+<tr><td><code>0x8E</code></td><td>Oturum devralındı</td><td>Aynı kimlikle başka biri bağlandı</td></tr>
+<tr><td><code>0x95</code></td><td>Paket çok büyük</td><td>Yükü küçültün ya da sınırı artırın</td></tr></table>
+<details><summary>Bütün neden kodları</summary><div id="t-reasons"></div></details>
+</section>
+
+<!-- 17 -->
+<section class="g" id="g-tasarim" style="--hc:var(--s3)">
+<h2><span class="n">17</span>İyi bir konu ağacı tasarlamak</h2>
+<p class="lead">Konu adları sonradan değiştirilmesi en zor karardır. On dakika düşünmek yıllarca rahatlatır.</p>
+<figure><svg viewBox="0 0 900 96" role="img" aria-label="Konu şablonu"><g text-anchor="middle" font-weight="700"><g stroke-width="2"><rect x="20" y="16" width="160" height="40" rx="8" fill="color-mix(in srgb, var(--s4) 18%, var(--surface))" stroke="var(--s4)"/><rect x="200" y="16" width="160" height="40" rx="8" fill="color-mix(in srgb, var(--s1) 18%, var(--surface))" stroke="var(--s1)"/><rect x="380" y="16" width="160" height="40" rx="8" fill="color-mix(in srgb, var(--s3) 18%, var(--surface))" stroke="var(--s3)"/><rect x="560" y="16" width="160" height="40" rx="8" fill="color-mix(in srgb, var(--s2) 18%, var(--surface))" stroke="var(--s2)"/></g><text x="100" y="42">karapinar</text><text x="280" y="42">ges</text><text x="460" y="42">inv07</text><text x="640" y="42">olcum</text><g font-size="20"><text x="190" y="43">/</text><text x="370" y="43">/</text><text x="550" y="43">/</text></g></g><g text-anchor="middle" font-size="12.5"><text x="100" y="80" class="muted">nerede?</text><text x="280" y="80" class="muted">hangi sistem?</text><text x="460" y="80" class="muted">hangi cihaz?</text><text x="640" y="80" class="muted">ne tür bilgi?</text></g></svg><figcaption>Genelden özele. Son düzey: olcum, durum, alarm, komut.</figcaption></figure>
+<table class="t"><tr><th>Bunu yapmayın</th><th>Neden?</th><th>Bunun yerine</th></tr>
+<tr><td><code>inv07/karapinar/olcum</code></td><td>Santralin tamamına tek filtreyle abone olunamaz</td><td><code>karapinar/ges/inv07/olcum</code></td></tr>
+<tr><td><code>karapinar/ges/inv07</code> hem ölçüm hem komut</td><td>Cihaz kendi mesajını da komut sanabilir</td><td>Ayrı <code>/olcum</code> ve <code>/komut</code></td></tr>
+<tr><td><code>…/olcum/2026-06-14</code></td><td>Her gün yeni konu; saklananlar birikir</td><td>Zaman yükün içinde</td></tr>
+<tr><td>Her yerde <code>#</code> aboneliği</td><td>Bütün trafiği tek istemciye yığar</td><td>Gerektiği kadar dar filtre</td></tr></table>
+</section>
+
+<!-- 18 -->
+<section class="g" id="g-guvenlik" style="--hc:var(--s8)">
+<h2><span class="n">18</span>Güvenlik: kapıyı kilitlemek</h2>
+<p class="lead">MQTT tek başına hiçbir şeyi şifrelemez. Açık bırakılmış bir broker'a bağlanan herkes bütün tesisi izleyebilir ve komut gönderebilir.</p>
+<div class="cards">
+  <div class="card" style="--cc:var(--s1)"><h4><span class="e">🔒</span>1. TLS (port 8883)</h4><p>Parola ve veriyi ağda gizler, broker'ın gerçekten o broker olduğunu doğrular.</p></div>
+  <div class="card" style="--cc:var(--s3)"><h4><span class="e">🪪</span>2. Kimlik</h4><p>Parolasız girişi kapatın. Her cihaza ayrı kullanıcı ya da istemci sertifikası verin.</p></div>
+  <div class="card" style="--cc:var(--s4)"><h4><span class="e">📋</span>3. Yetki</h4><p>İnvertör yalnız kendi konusuna yazsın; komut konularına yalnız yetkili uygulama yazabilsin.</p></div>
+  <div class="card" style="--cc:var(--s2)"><h4><span class="e">🧱</span>4. Ağ</h4><p>1883 portunu internete açmayın. Saha ve ofis ağını ayırın.</p></div>
+</div>
+<div class="note bad"><b>Bu yazılım bir test aracıdır</b>TLS ve konu bazlı yetki içermez. Broker varsayılan olarak yalnız kendi bilgisayarınızdan erişilebilir. Üretimde <b>Mosquitto, EMQX, HiveMQ</b> gibi olgun bir broker kullanın.</div>
+</section>
+
+<!-- 19 -->
+<section class="g" id="g-enerji" style="--hc:var(--s4)">
+<h2><span class="n">19</span>Enerji otomasyonunda MQTT'nin yeri</h2>
+<p class="lead">MQTT trafo merkezindeki koruma ve kumanda protokollerinin yerine geçmez; çok sayıda dağıtık kaynağı merkeze ve buluta taşımakta güçlüdür.</p>
+<table class="t"><tr><th></th><th>MQTT</th><th>IEC 60870-5-104</th><th>IEC 61850</th><th>DNP3</th></tr>
+<tr><td><b>Model</b></td><td>Yayınla / abone ol</td><td>Merkez ↔ istasyon</td><td>İstemci / sunucu, GOOSE</td><td>Master ↔ outstation</td></tr>
+<tr><td><b>Verinin anlamı</b></td><td>Siz tanımlarsınız</td><td>Tip ve adres</td><td>Standart veri modeli</td><td>Grup ve varyasyon</td></tr>
+<tr><td><b>Zaman ve kalite</b></td><td>Yükte, siz eklersiniz</td><td>Hazır</td><td>Hazır</td><td>Hazır</td></tr>
+<tr><td><b>Emniyetli kumanda</b></td><td>Yok, siz kurarsınız</td><td>Seç ve uygula</td><td>Seç ve uygula</td><td>Seç ve uygula</td></tr>
+<tr><td><b>Çok alıcı</b></td><td>Doğal</td><td>Her merkez ayrı bağlantı</td><td>GOOSE'ta doğal</td><td>Her master ayrı</td></tr>
+<tr><td><b>Güçlü olduğu yer</b></td><td>GES, batarya, sayaç, bulut</td><td>Dağıtım ve iletim SCADA'sı</td><td>Trafo merkezi içi</td><td>Şebeke, su, uzak saha</td></tr></table>
+<figure><svg viewBox="0 0 900 190" role="img" aria-label="Tipik mimari"><g text-anchor="middle"><g stroke-width="2"><rect x="20" y="20" width="190" height="44" rx="10" fill="color-mix(in srgb, var(--s3) 14%, var(--surface))" stroke="var(--s3)"/><rect x="20" y="74" width="190" height="44" rx="10" fill="color-mix(in srgb, var(--s3) 14%, var(--surface))" stroke="var(--s3)"/><rect x="20" y="128" width="190" height="44" rx="10" fill="color-mix(in srgb, var(--s3) 14%, var(--surface))" stroke="var(--s3)"/><rect x="320" y="60" width="190" height="72" rx="12" fill="color-mix(in srgb, var(--s2) 14%, var(--surface))" stroke="var(--s2)"/><rect x="640" y="20" width="240" height="44" rx="10" fill="color-mix(in srgb, var(--s4) 14%, var(--surface))" stroke="var(--s4)"/><rect x="640" y="128" width="240" height="44" rx="10" fill="color-mix(in srgb, var(--s1) 14%, var(--surface))" stroke="var(--s1)"/></g><text x="115" y="47">İnvertörler</text><text x="115" y="101">Batarya (BESS)</text><text x="115" y="155">Sayaç, koruma rölesi</text><text x="415" y="92" font-weight="700">Ağ geçidi</text><text x="415" y="112" class="muted" font-size="12">çevirir ve toplar</text><text x="760" y="47">MQTT broker → bulut, tahmin, ekran</text><text x="760" y="155">SCADA → şebeke işletmecisi</text>
+<g fill="none" stroke="var(--line2)" stroke-width="2.5"><path class="flow" d="M210 42 C260 42 260 85 318 88"/><path class="flow" d="M210 96 H318"/><path class="flow" d="M210 150 C260 150 260 108 318 104"/><path class="flow" stroke="var(--s4)" d="M510 86 C570 84 570 42 638 42"/><path class="flow" stroke="var(--s1)" d="M510 106 C570 108 570 150 638 150"/></g><g font-size="12"><text x="262" y="34" class="muted">Modbus</text><text x="262" y="168" class="muted">61850</text><text x="575" y="34">MQTT</text><text x="575" y="168">IEC 104</text></g></g></svg><figcaption>Yaygın kurulum: aynı veri SCADA'ya klasik protokolle, buluta MQTT ile gider.</figcaption></figure>
+</section>
+
+<!-- 20 -->
+<section class="g" id="g-sparkplug" style="--hc:var(--s7)">
+<h2><span class="n">20</span>Sparkplug B: ortak dil arayışı</h2>
+<p class="lead">MQTT "zarfı nasıl taşırım" sorusunu yanıtlar, "içine ne yazarım" sorusunu yanıtlamaz. Sparkplug B, endüstri için bu boşluğu dolduran ek bir kurallar kitabıdır.</p>
+<ul><li><b>Konu kalıbı sabittir:</b> <code>spBv1.0/grup/mesaj_türü/düğüm/cihaz</code></li><li><b>Doğum ve ölüm mesajları zorunludur:</b> cihaz bağlanınca bütün değişkenlerini türleriyle ilan eder (NBIRTH, DBIRTH), kopunca ölümü duyurulur (NDEATH, DDEATH).</li><li><b>Yük ikilidir</b> (Protocol Buffers); zaman ve değişken türü içindedir.</li><li>Yalnız <b>değişen</b> değerler gönderilir.</li></ul>
+<p>Karşınıza <code>spBv1.0/…</code> ile başlayan ve yükü okunmayan konular çıkarsa Sparkplug kullanan bir sistemdir. Bu yazılım o konuları listeler ama yükü şimdilik çözmez, hex gösterir.</p>
+</section>
+
+<!-- 21 -->
+<section class="g" id="g-ilk" style="--hc:var(--s1)">
+<h2><span class="n">21</span>Bu yazılımla ilk 10 dakika</h2>
+<ol class="steps">
+<li><a href="#broker">Broker</a> sayfasında <b>Demoyu başlat</b>'a basın. Broker açılır, altı saha cihazı ve bu programın istemcisi bağlanır.</li>
+<li><a href="#konular">Konular</a>'da ağacı gezin. <code>tesis/bess/olcum</code> seçip alanlarına bakın; ▦ ile bir alanı dashboard'a ekleyin.</li>
+<li><a href="#yayin">Yayınla</a>'da <b>Kesici AÇ</b>'a basın. QoS 2'nin dört adımını sağdaki çizimde izleyin.</li>
+<li><a href="#dagitim">Kim ne aldı?</a> sayfasında o komutu bulun: broker onu kimlere dağıtmış?</li>
+<li><a href="#sim">Saha simülatörü</a>nde İnvertör 1'in <b>kablosunu çekin</b>. <a href="#dagitim">Kim ne aldı?</a> sayfasında "vasiyet" etiketli mesajı görün.</li>
+<li>Aynı cihazı yeniden başlatıp bu kez <b>Kapat</b>'a basın: vasiyet yok, cihaz kendisi veda etti.</li>
+<li><a href="#ayarlar">İstemci ayarları</a>nda temiz başlamayı kapatın, oturum ömrünü 600 yapın, yeniden bağlanın. Bağlantıyı kesip bekleyin: <a href="#broker">Broker</a> sayfasında kuyruğunuz dolar; bağlanınca hepsi gelir.</li>
+<li>Broker sayfasındaki hata enjeksiyonundan <b>Onayı kaybet</b> ekleyin, QoS 1 yayınlayın ve onayın gelmediğini görün.</li>
+<li><a href="#deney">QoS deneyi</a>ni çalıştırın ve üç düzeyi karşılaştırın.</li>
+<li><a href="#kayit">Mesaj kaydı</a>nda herhangi bir satıra tıklayın: baytların anlamı açılır.</li></ol>
+<div class="note"><b>Gerçek cihazla</b>Kendi cihazınızı bu broker'a bağlamak için dinleme adresini <b>0.0.0.0</b> yapın, bir kullanıcı ekleyin, parolasız girişi kapatın. Windows güvenlik duvarı sorarsa yalnız özel ağa izin verin.</div>
+</section>
+
+<!-- 22 -->
+<section class="g" id="g-sorun" style="--hc:var(--s2)">
+<h2><span class="n">22</span>Sorun giderme: belirti → neden → çözüm</h2>
+<div class="trouble">
+<div><div class="sy">Bağlantı reddedildi ya da zaman aşımı</div><p>Broker çalışmıyor, yanlış port ya da güvenlik duvarı. Üst çubukta <b>Ping</b> ve <b>Port testi</b> ile ayırın: ping var, port kapalıysa broker ya da duvar.</p></div>
+<div><div class="sy">Bağlantı açılıyor ama hemen kapanıyor</div><p>Broker TLS bekliyor (8883) ya da seçtiğiniz sürümü desteklemiyor olabilir. 3.1.1 ile deneyin.</p></div>
+<div><div class="sy">Birkaç saniyede bir kopup bağlanıyor</div><p>Büyük olasılıkla <b>aynı kimlikli iki istemci</b> var. MQTT 5'te neden kodu <code>0x8E</code> görünür. Kimliği değiştirin.</p></div>
+<div><div class="sy">Yayın başarılı ama kimse almıyor</div><p>Konu adında harf farkı, baştaki <code>/</code> ya da yanlış joker. <a href="#dagitim">Kim ne aldı?</a> "abone yok" diyorsa filtreyi 4. bölümdeki araçla deneyin.</p></div>
+<div><div class="sy">Bağlanınca eski bir değer geldi</div><p>Saklanan mesajdır. RETAIN bayrağına bakın; gereksizse silin (7. bölüm).</p></div>
+<div><div class="sy">Cihaz yeniden bağlanınca kendiliğinden komut uyguluyor</div><p>Komut saklanarak yayınlanmış. Saklanan mesajı silin ve komutları RETAIN'siz gönderin.</p></div>
+<div><div class="sy">Aynı mesaj iki kez geliyor</div><p>QoS 1'in doğasıdır ya da örtüşen iki aboneliğiniz var (ör. <code>#</code> ve <code>tesis/#</code>). Aboneliklerinizi gözden geçirin.</p></div>
+<div><div class="sy">Çevrimdışıyken gelenler kayıp</div><p>Üç koşul birlikte gerekir: temiz başlama kapalı, oturum ömrü yeterli, yayın ve abonelik QoS'i en az 1. Kimliğin de değişmemesi gerekir.</p></div>
+<div><div class="sy">Cihaz kapandı ama ekranda hâlâ değer var</div><p>Son değer kaybolmaz. <code>…/durum</code> konusunu ve vasiyeti kullanın, ekranda çevrimdışı cihazı işaretleyin.</p></div>
+<div><div class="sy">Mesajlar gecikmeli geliyor</div><p>Yavaş bir abonenin kuyruğu birikmiş olabilir. <a href="#broker">Broker</a> sayfasında kuyruk ve onaysız sayılarına bakın.</p></div>
+</div>
+</section>
+
+<!-- 23 -->
+<section class="g" id="g-sinav" style="--hc:var(--s5)">
+<h2><span class="n">23</span>Kendinizi sınayın</h2>
+<div id="t-quiz"></div>
+</section>
+
+<!-- 24 -->
+<section class="g" id="g-sozluk" style="--hc:var(--s6)">
+<h2><span class="n">24</span>Sözlük</h2>
+<div class="glossary">
+<div><b>Abone (subscriber)</b>Bir konu filtresini dinleyen istemci.</div><div><b>Broker</b>Mesajları alıp eşleşen abonelere dağıtan sunucu.</div><div><b>Canlı tutma (keep alive)</b>İstemcinin en uzun sessiz kalma süresi.</div><div><b>DUP</b>Bu yayın daha önce gönderilmiş olabilir.</div>
+<div><b>Filtre</b>Abonelikte yazılan, joker içerebilen konu.</div><div><b>İstemci kimliği (client ID)</b>Broker'daki tek ad; oturumun anahtarı.</div><div><b>Kalan uzunluk</b>Sabit başlıktan sonraki bayt sayısı.</div><div><b>Konu (topic)</b>Mesajın adresi; / ile düzeylere ayrılır.</div>
+<div><b>Konu takma adı (topic alias)</b>MQTT 5'te uzun konu yerine gönderilen numara.</div><div><b>Neden kodu (reason code)</b>MQTT 5'te sonucu anlatan bir baytlık kod.</div><div><b>Ortak abonelik (shared subscription)</b>Mesajların gruptakiler arasında paylaşılması.</div><div><b>Oturum (session)</b>Broker'ın bir istemci için tuttuğu abonelikler ve bekleyen mesajlar.</div>
+<div><b>Paket numarası (packet identifier)</b>QoS 1–2 onaylarını eşleştiren numara.</div><div><b>QoS</b>Teslim güvencesi: 0, 1 ya da 2.</div><div><b>RETAIN</b>Broker bu mesajı konunun son değeri olarak saklasın.</div><div><b>Son vasiyet (Last Will)</b>İstemci aniden koparsa broker'ın yayınladığı mesaj.</div>
+<div><b>$SYS</b>Broker'ın kendi istatistik konuları.</div><div><b>Yayıncı (publisher)</b>Mesaj gönderen istemci.</div><div><b>Yük (payload)</b>Mesajın içeriği; biçimini siz seçersiniz.</div>
+</div>
+</section>

@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MQTT Tester</title>
+<link rel="icon" href="/static/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/style.css">
+<script>document.documentElement.dataset.theme = localStorage.getItem("theme") || "dark";</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#broker" title="MQTT Tester">
+    <img src="/static/logo.svg" alt="" width="36" height="36">
+    <span class="bt"><b>MQTT Tester</b><small>3.1.1 · 5.0 · Broker · İstemci</small></span>
+  </a>
+  <form class="conn" id="conn-form" autocomplete="off">
+    <label class="fld"><span>Broker IP</span><input id="top-host" name="host" value="127.0.0.1" required spellcheck="false"></label>
+    <label class="fld port"><span>Port</span><input id="top-port" name="port" type="number" min="1" max="65535" value="1883" required></label>
+    <button type="submit" class="primary" id="btn-connect">Bağlan</button>
+    <button type="button" id="btn-ping" title="Broker IP'sine ping at">Ping</button>
+    <button type="button" id="btn-port" title="Portun açık olup olmadığını dene">Port testi</button>
+  </form>
+  <div class="linkviz" id="linkviz" data-state="disconnected" title="Bağlantı durumu">
+    <div class="node m" title="İstemci (bu program)"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></div>
+    <div class="wire" id="wire"><i class="flow"></i></div>
+    <div class="node s" title="Broker"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><circle cx="5" cy="5" r="1.8"/><circle cx="19" cy="5" r="1.8"/><circle cx="5" cy="19" r="1.8"/><circle cx="19" cy="19" r="1.8"/><path d="M6.4 6.4l3.2 3.2M17.6 6.4l-3.2 3.2M6.4 17.6l3.2-3.2M17.6 17.6l-3.2-3.2"/></svg></div>
+    <div class="lv-text"><b id="lv-state">Bağlı değil</b><span class="lv-ip" id="lv-ip">—</span><small id="lv-sub"></small></div>
+  </div>
+  <div class="status">
+    <span class="pill" id="pill-health" title="İstemcinin haberleşme sağlığı">Sağlık: —</span>
+    <span class="pill" id="pill-broker" title="Bu programın broker'ı">Broker: —</span>
+    <span class="pill" id="pill-sim" title="Saha simülatörü">Saha: —</span>
+    <span class="dot" id="ws-dot" title="Arayüz bağlantısı (WebSocket)"></span>
+    <button type="button" class="icon" id="btn-theme" title="Tema değiştir">◐</button>
+  </div>
+</header>
+
+<nav class="sidenav" id="sidenav">
+  <a href="#broker" data-page="broker"><span class="ic">✹</span><span>Broker</span></a>
+  <a href="#dagitim" data-page="dagitim"><span class="ic">⇶</span><span>Kim ne aldı?</span></a>
+  <a href="#sim" data-page="sim"><span class="ic">☀</span><span>Saha simülatörü</span></a>
+  <a href="#ayarlar" data-page="ayarlar"><span class="ic">⚙</span><span>İstemci ayarları</span></a>
+  <a href="#konular" data-page="konular"><span class="ic">▤</span><span>Konular</span></a>
+  <a href="#yayin" data-page="yayin"><span class="ic">✉</span><span>Yayınla</span></a>
+  <a href="#kayit" data-page="kayit"><span class="ic">☰</span><span>Mesaj kaydı</span></a>
+  <a href="#dashboard" data-page="dashboard"><span class="ic">◔</span><span>Dashboard</span></a>
+  <a href="#deney" data-page="deney"><span class="ic">⚗</span><span>QoS deneyi</span></a>
+  <a href="#bilgi" data-page="bilgi"><span class="ic">ℹ</span><span>MQTT Bilgi</span></a>
+  <div class="navfoot" id="ver"></div>
+</nav>
+
+<main id="main">
+
+<!-- ======================================================= BROKER -->
+<section class="page wide" id="page-broker">
+  <div class="pagehead"><h1>Broker</h1><p>Mesajları alıp abonelere dağıtan merkez. Bu bilgisayarda çalışır.</p><div class="grow"></div>
+    <button type="button" id="br-demo" title="Broker'ı ve saha cihazlarını başlatır, istemciyi bağlar">▶ Demoyu başlat</button></div>
+  <div class="cols2">
+    <div class="card"><h2>Sunucu <span class="pill" id="br-state">Kapalı</span></h2>
+      <form id="br-form" autocomplete="off">
+        <div class="grid g4">
+          <label class="span2">Dinleme adresi<select name="host"><option value="127.0.0.1">127.0.0.1 (yalnız bu bilgisayar)</option><option value="0.0.0.0">0.0.0.0 (tüm ağ)</option></select></label>
+          <label>Port<input name="port" type="number" min="1" max="65535" value="1883" required><small>MQTT için kayıtlı port 1883</small></label>
+          <label class="chk" style="align-self:center"><input type="checkbox" name="allow_anonymous"> Parolasız giriş</label>
+        </div>
+        <details style="margin-top:10px"><summary>Sınırlar</summary><div class="grid g4" style="margin-top:8px">
+          <label>En büyük paket (bayt)<input name="max_packet" type="number" min="128" max="268435460" required></label>
+          <label>Onaysız mesaj sınırı<input name="max_inflight" type="number" min="1" max="65535" required><small>İstemci başına aynı anda</small></label>
+          <label>Kuyruk sınırı<input name="max_queue" type="number" min="0" max="1000000" required><small>İstemci başına; dolunca yeni mesaj atılır</small></label>
+          <label>$SYS aralığı (s)<input name="sys_interval" type="number" step="any" min="0" max="86400" required><small>Broker'ın kendi istatistikleri; 0 = kapalı</small></label>
+          <label class="chk span4"><input type="checkbox" name="queue_qos0"> Çevrimdışı istemciler için QoS 0 mesajları da kuyruğa al</label>
+        </div></details>
+        <div class="row" style="margin-top:12px"><button type="submit" class="primary" id="br-start">Başlat</button><button type="button" id="br-stop">Durdur</button><button type="button" id="br-connect" title="Üst çubuktaki hedefi bu broker yapar ve bağlanır">Buna bağlan</button></div>
+      </form>
+      <div class="metrics" id="br-metrics" style="margin-top:12px"></div>
+    </div>
+    <div class="stack">
+      <div class="card"><h2>Hata enjeksiyonu <small>Broker'ı bilerek yanlış davrandırır</small></h2>
+        <form id="ft-form" class="row wrap" autocomplete="off">
+          <select name="kind"></select>
+          <label class="inl">İstemci<input name="client" list="dl-cids" value="*" class="w120" title="* = hepsi; ges-* = ges- ile başlayanlar"></label><datalist id="dl-cids"></datalist>
+          <label class="inl">Kaç kez<input name="count" type="number" min="0" value="1" class="w70" title="0 = kapatana kadar"></label>
+          <label class="inl" id="ft-delay">Gecikme (s)<input name="delay" type="number" step="any" min="0.1" max="3600" value="3" class="w70"></label>
+          <button type="submit">Ekle</button>
+        </form>
+        <p class="note" id="ft-hint"></p><div id="ft-list" class="conns" style="margin-top:8px"></div>
+      </div>
+      <div class="card"><h2>Kullanıcılar <span class="grow"></span><small id="us-note"></small></h2>
+        <form id="us-form" class="row wrap" autocomplete="off"><input name="name" placeholder="Kullanıcı adı" required maxlength="100"><input name="password" type="password" placeholder="Parola" required autocomplete="new-password"><button type="submit">Ekle / değiştir</button></form>
+        <div id="us-list" class="row wrap" style="margin-top:8px"></div>
+      </div>
+    </div>
+  </div>
+  <div class="card"><h2>İstemciler ve oturumlar <small class="muted" id="se-count"></small></h2><div class="streams" id="se-list"></div></div>
+  <div class="card"><h2>Saklanan mesajlar <small>Her konuda en çok bir tane; yeni abone hemen alır</small><span class="grow"></span><label class="chk"><input type="checkbox" id="rt-sys"> $SYS göster</label><button type="button" class="danger" id="rt-clear">Hepsini sil</button></h2>
+    <div class="tablewrap short"><table class="data" id="rt-table"><thead><tr><th>Konu</th><th>Değer</th><th>QoS</th><th>Gönderen</th><th>Saklandığı an</th><th title="Mesaj ömrü verilmişse">Kalan ömür</th><th></th></tr></thead><tbody></tbody></table></div>
+  </div>
+</section>
+
+<!-- ======================================================= KİM NE ALDI -->
+<section class="page wide" id="page-dagitim">
+  <div class="pagehead"><h1>Kim ne aldı?</h1><p>Broker'a gelen her mesajın hangi aboneye ulaştığını gösterir.</p>
+    <div class="toolbar"><input id="dl-search" type="search" placeholder="Ara: konu, istemci, değer…"><select id="dl-filter"><option value="">Tüm mesajlar</option><option value="bad">Teslim sorunu olanlar</option><option value="none">Abonesi olmayanlar</option><option value="will">Son vasiyetler</option></select>
+      <button type="button" id="dl-pause">Duraklat</button><button type="button" id="dl-clear" class="danger">Temizle</button></div>
+  </div>
+  <div class="card" id="dl-card"><div id="dl-viz"></div></div>
+  <div class="tablewrap" style="max-height:calc(100vh - 470px);min-height:260px"><table class="data" id="dl-table"><thead><tr><th>#</th><th>Zaman</th><th>Gönderen</th><th>Konu</th><th>Değer</th><th>QoS</th><th>Alanlar</th></tr></thead><tbody></tbody></table>
+    <p class="empty" id="dl-empty">Henüz mesaj yok. <a href="#broker">Broker</a> sayfasında <b>Demoyu başlat</b> ile deneyin.</p></div>
+</section>
+
+<!-- ======================================================= SAHA -->
+<section class="page wide" id="page-sim">
+  <div class="pagehead"><h1>Saha simülatörü</h1><p>Güneş santrali, batarya, sayaç ve kesici gibi davranan sanal cihazlar.</p>
+    <div class="toolbar"><button type="button" class="primary" data-all="start">Hepsini başlat</button><button type="button" data-all="stop">Hepsini kapat</button><button type="button" id="sm-add">＋ Cihaz ekle</button><a class="btn" href="/api/sim/export" download>Dışa aktar</a><button type="button" id="sm-import">İçe aktar…</button><input type="file" id="sm-file" accept=".json" hidden><button type="button" id="sm-demo">Demoya dön</button></div>
+  </div>
+  <div class="cols2">
+    <div class="card"><h2>Tesis <span class="pill" id="sm-hour"></span></h2><div id="sm-viz"></div></div>
+    <div class="card"><h2>Bağlanılacak broker</h2>
+      <form id="sm-form" autocomplete="off"><div class="grid g3">
+        <label>Broker IP<input name="host" required spellcheck="false"></label><label>Port<input name="port" type="number" min="1" max="65535" required></label><label>Bir gün kaç saniyede geçsin?<input name="day" type="number" min="30" max="86400" required></label>
+        <label>Kullanıcı adı<input name="user"></label><label>Parola<input name="password" type="password" autocomplete="new-password"><small>Diske yazılmaz</small></label><div style="align-self:end"><button type="submit">Uygula</button></div></div></form>
+      <p class="note">Her cihaz ayrı bir MQTT istemcisidir. <b>Kabloyu çek</b> ve <b>Dondur</b> son vasiyeti tetikler, <b>Kapat</b> tetiklemez.</p>
+    </div>
+  </div>
+  <div class="card"><h2>Cihazlar</h2><div class="streams" id="sm-list"></div></div>
+</section>
+
+<!-- ======================================================= AYARLAR -->
+<section class="page" id="page-ayarlar">
+  <div class="pagehead"><h1>İstemci ayarları</h1><p>Bu programın broker'a nasıl bağlanacağı. Değişiklik bir sonraki bağlantıda geçerli olur.</p><div class="grow"></div><button type="button" class="primary" id="set-save">Kaydet</button></div>
+  <div class="cols2">
+    <form id="settings" class="stack" autocomplete="off">
+      <div class="card"><h2>Bağlantı</h2><div class="grid g3">
+        <label>Broker IP<input name="host" required spellcheck="false"></label><label>Port<input name="port" type="number" min="1" max="65535" required><small>1883 düz; 8883 TLS (desteklenmez)</small></label><label>MQTT sürümü<select name="v"><option value="5">5.0</option><option value="4">3.1.1</option></select></label>
+        <label class="span2">İstemci kimliği<input name="client_id" spellcheck="false" maxlength="200"><small>Broker'da tek olmalı; aynısıyla bağlanan ikinci istemci birincisini düşürür</small></label><label>Canlı tutma (s)<input name="keepalive" type="number" min="0" max="65535" required><small>0 = kapalı</small></label>
+        <label>Kullanıcı adı<input name="user"></label><label>Parola<input name="password" type="password" autocomplete="new-password"></label><label class="chk" style="align-self:center"><input type="checkbox" name="save_password"> Parolayı sakla (bu bilgisayarda düz metin)</label>
+      </div></div>
+      <div class="card"><h2>Oturum</h2><div class="grid g3">
+        <label class="chk span4"><input type="checkbox" name="clean"> Temiz başla: broker önceki abonelikleri ve bekleyen mesajları unutsun</label>
+        <label>Oturum ömrü (s)<input name="session_expiry" type="number" min="0" max="4294967295" required><small>MQTT 5; ayrıldıktan sonra saklama süresi. 3.1.1'de temiz başlama kapalıysa süresizdir</small></label>
+        <label>Onaysız mesaj sınırı<input name="receive_maximum" type="number" min="0" max="65535" required><small>MQTT 5; broker aynı anda en çok bu kadar gönderir. 0 = bildirme</small></label>
+        <label>Bağlantı zaman aşımı (s)<input name="connect_timeout" type="number" step="0.5" min="0.5" max="120" required></label></div></div>
+      <div class="card"><h2>Son vasiyet <small>Biz aniden kaybolursak broker bunu yayınlar</small></h2><div class="grid g3">
+        <label class="chk span4"><input type="checkbox" name="will_on"> Son vasiyet bırak</label>
+        <label class="span2">Konu<input name="will_topic" spellcheck="false"></label><label>Mesaj<input name="will_payload"></label>
+        <label>QoS<select name="will_qos"><option>0</option><option>1</option><option>2</option></select></label><label>Gecikme (s)<input name="will_delay" type="number" min="0" required><small>MQTT 5; bu sürede dönersek yayınlanmaz</small></label><label class="chk" style="align-self:center"><input type="checkbox" name="will_retain"> Saklansın</label></div></div>
+      <div class="card"><h2>Haberleşme sağlığı</h2>
+        <div class="checks"><label class="chk"><input type="checkbox" name="auto_reconnect"> Bağlantı koparsa otomatik yeniden bağlan</label></div>
+        <div class="grid g4"><label>Yeniden bağlanma (s)<input name="reconnect_interval" type="number" step="0.5" min="1" required></label><label>En fazla deneme<input name="reconnect_max" type="number" min="0" required><small>0 = sınırsız</small></label><label>Veri bayatlama (s)<input name="stale_timeout" type="number" min="0" required><small>0 = kapalı</small></label><label>Yavaş PING uyarısı (ms)<input name="rtt_warn_ms" type="number" min="0" required></label></div></div>
+      <div class="card"><h2>Görünüm</h2><div class="seg" id="theme-seg"><button type="button" data-theme-set="dark">Koyu tema</button><button type="button" data-theme-set="light">Açık tema</button></div></div>
+    </form>
+    <div class="stack">
+      <div class="card"><h2>Canlı haberleşme sağlığı <span class="grow"></span><button type="button" class="small" id="st-ping" title="PINGREQ gönderir">PING</button><button type="button" class="small danger" id="st-cut" title="DISCONNECT göndermeden koparır; son vasiyet yayınlanır">Kabloyu çek</button></h2><div class="health" id="health-box"></div></div>
+      <div class="card"><h2>Ağ testi</h2><div class="row"><button type="button" id="net-ping">Ping</button><button type="button" id="net-port">Port testi</button><span class="muted">Hedef: <b id="net-target">—</b></span></div><pre class="netout" id="net-out">Henüz test yapılmadı.</pre></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================= KONULAR -->
+<section class="page wide" id="page-konular">
+  <div class="pagehead"><h1>Konular</h1>
+    <div class="toolbar"><input id="tp-search" type="search" placeholder="Ara: konu, ad, değer…"><button type="button" id="tp-open">Hepsini aç</button><button type="button" id="tp-close">Kapat</button><button type="button" id="tp-export">CSV</button><button type="button" id="tp-clear" class="danger">Temizle</button><span class="muted"><b id="tp-count">0</b> konu</span></div></div>
+  <div class="card subs"><h2>Abonelikler</h2><div id="sb-list" class="row wrap"></div>
+    <form id="sb-form" class="row wrap" autocomplete="off" style="margin-top:8px"><input name="filter" placeholder="Konu filtresi, ör. tesis/+/olcum ya da #" required spellcheck="false" style="width:300px"><label class="inl">QoS<select name="qos"><option>0</option><option selected>1</option><option>2</option></select></label>
+      <label class="chk" title="MQTT 5"><input type="checkbox" name="no_local"> Kendi yayınım gelmesin</label><label class="chk" title="MQTT 5: iletilen mesajda saklama bayrağını koru"><input type="checkbox" name="rap"> Saklama bayrağını koru</label>
+      <select name="rh" title="MQTT 5: abone olunca saklanan mesajlar"><option value="0">Saklananları gönder</option><option value="1">Yalnız yeni abonelikte gönder</option><option value="2">Saklananları gönderme</option></select><button type="submit" class="primary">Abone ol</button></form></div>
+  <div class="split tsplit"><div class="tree ttree" id="tp-tree"></div><div class="col"><div class="card tdetail" id="tp-detail"></div></div></div>
+</section>
+
+<!-- ======================================================= YAYINLA -->
+<section class="page wide" id="page-yayin">
+  <div class="pagehead"><h1>Yayınla</h1><div class="toolbar"><button type="button" class="primary" id="btn-new">＋ Yeni buton</button><button type="button" id="btn-editmode">Düzenleme modu</button></div></div>
+  <div class="card"><h2>Yayın butonları <small class="muted" id="btn-hint"></small></h2><div class="cmdgrid" id="cmd-grid"></div></div>
+  <div class="cols2">
+    <div class="card"><h2>Mesaj yayınla</h2>
+      <form id="quick" autocomplete="off"><div class="grid g3" id="q-fields"></div>
+        <details style="margin-top:10px"><summary>MQTT 5 özellikleri</summary><div class="grid g3" style="margin-top:8px">
+          <label>İçerik türü<input name="content_type" placeholder="application/json"></label><label>Mesaj ömrü (s)<input name="message_expiry" type="number" min="0" placeholder="süresiz"></label><span></span>
+          <label>Yanıt konusu<input name="response_topic" placeholder="yanit/benim" spellcheck="false"><small>Alan, cevabını buraya yazar</small></label><label>Eşleştirme verisi<input name="correlation" placeholder="istek-1"></label><span></span>
+          <label class="span4">Kullanıcı özellikleri <small>her satır ad=değer</small><textarea name="user_props" rows="2" spellcheck="false"></textarea></label></div></details>
+        <div class="row" style="margin-top:12px"><button type="submit" class="primary">Yayınla</button><button type="button" id="q-save">Buton olarak kaydet</button></div></form></div>
+    <div class="card"><h2>QoS akışı <small>son yayının adımları</small></h2><div id="q-flow"><p class="muted">Bir mesaj yayınlayın; onay adımları süreleriyle burada görünür.</p></div>
+      <details style="margin-top:14px"><summary>Gelişmiş: ham bayt gönder (hata enjeksiyonu)</summary><form id="raw-form" class="row" style="margin-top:8px"><input name="hex" class="grow mono" placeholder="C0 00 (PINGREQ)" spellcheck="false"><button type="submit">Gönder</button></form><p class="note">Bozuk bir paket broker'ın bağlantıyı kapatmasına yol açar.</p></details></div>
+  </div>
+  <div class="card"><h2>Yayın kaydı <span class="grow"></span><input id="cl-search" type="search" placeholder="Ara…"><button type="button" id="cl-export">CSV</button><button type="button" id="cl-clear" class="danger">Temizle</button></h2>
+    <div class="tablewrap" style="max-height:480px"><table class="data" id="cl-table"><thead><tr><th>#</th><th>Gönderim</th><th>Buton</th><th>Konu</th><th>Değer</th><th>QoS</th><th>Durum</th><th>Süre (ms)</th><th>Adımlar</th></tr></thead><tbody></tbody></table></div></div>
+</section>
+
+<!-- ======================================================= MESAJ KAYDI -->
+<section class="page wide" id="page-kayit">
+  <div class="pagehead"><h1>Mesaj kaydı</h1><div class="toolbar">
+    <select id="fr-source" title="Kaynak"><option value="">Tüm kaynaklar</option><option value="broker">Broker</option><option value="client">İstemci</option><option value="dev">Saha cihazları</option></select>
+    <select id="fr-dir" title="Yön"><option value="">Her iki yön</option><option value="rx">← Gelen</option><option value="tx">→ Giden</option></select>
+    <select id="fr-svc" title="Tür"><option value="">Tüm paketler</option><option value="pub">Yalnız PUBLISH</option><option value="ack">QoS onayları</option><option value="conn">Bağlanma ve ayrılma</option><option value="sub">Abonelikler</option><option value="neg">Yalnız hatalar</option></select>
+    <label class="chk"><input type="checkbox" id="fr-ping"> PING</label><label class="chk"><input type="checkbox" id="fr-log" checked> Olaylar</label><label class="chk"><input type="checkbox" id="fr-hex"> Hex</label>
+    <input id="fr-search" placeholder="Ara: konu, değer, istemci, hex…" type="search"><button type="button" id="fr-pause">Duraklat</button><button type="button" id="fr-export">CSV</button><button type="button" id="fr-clear" class="danger">Temizle</button><span class="muted"><b id="fr-count">0</b> kayıt</span></div></div>
+  <div class="tablewrap" id="fr-wrap"><table class="data frames" id="fr-table"><thead><tr>
+    <th>#</th><th title="Bilgisayar saati">Zaman</th><th title="Kaydı tutan taraf">Kaynak</th><th title="→ giden, ← gelen (kaynağa göre)">Yön</th><th title="Hangi istemcinin bağlantısı">İstemci</th><th>Paket</th><th>Anlamı</th><th>QoS</th><th title="DUP: tekrar · RETAIN: saklanan">Bayrak</th><th title="Paket numarası">No</th><th>Konu</th><th>Değer / açıklama</th><th title="MQTT 5 özellikleri">Özellikler</th><th title="İstekten yanıta geçen süre">Süre</th><th>Boyut</th><th class="hexcol">Hex</th></tr></thead><tbody></tbody></table></div>
+  <div class="drawer hidden" id="fr-detail"></div>
+</section>
+
+<!-- ======================================================= DASHBOARD -->
+<section class="page wide" id="page-dashboard">
+  <div class="pagehead"><h1>Dashboard</h1>
+    <div class="dtabs" id="db-tabs"></div>
+    <div class="grow"></div>
+    <button type="button" id="db-edit">✎ Tasarım modu</button>
+  </div>
+  <div class="dtools hidden" id="db-tools">
+    <button type="button" class="primary" id="db-add">＋ Eleman ekle</button>
+    <span class="sep"></span>
+    <label class="chk"><input type="checkbox" id="db-grid"> Izgara</label>
+    <label class="chk"><input type="checkbox" id="db-snap"> Izgaraya yapış</label>
+    <label class="chk"><input type="checkbox" id="db-snapel"> Elemanlara yapış</label>
+    <select id="db-gs" title="Izgara aralığı"><option value="5">5 px</option><option value="10">10 px</option><option value="20">20 px</option><option value="40">40 px</option></select>
+    <span class="sep"></span>
+    <span class="algn" id="db-align"></span>
+    <span class="sep"></span>
+    <button type="button" data-al="props" title="Özellikler (çift tık)">Özellikler</button>
+    <button type="button" data-al="front" title="Öne getir">Öne</button>
+    <button type="button" data-al="back" title="Arkaya gönder">Arkaya</button>
+    <button type="button" data-al="dup" title="Çoğalt (Ctrl+D)">Çoğalt</button>
+    <button type="button" data-al="del" class="danger" title="Sil (Delete)">Sil</button>
+    <span class="muted" id="db-sel"></span>
+  </div>
+  <div class="dwrap" id="db-wrap"><div class="dcanvas" id="dash"></div>
+    <p class="empty" id="db-empty">Bu sayfa boş. <b>✎ Tasarım modu</b> → <b>＋ Eleman ekle</b> ile lamba, değer kutusu, gösterge, grafik, yayın butonu ya da başlık ekleyin.</p>
+  </div>
+</section>
+<!-- ======================================================= DENEY -->
+<section class="page" id="page-deney">
+  <div class="pagehead"><h1>QoS deneyi</h1><p>Aynı bozuk hattan aynı mesajları QoS 0, 1 ve 2 ile gönderir; farkı kendiniz görün.</p></div>
+  <div class="card"><form id="ex-form" class="row wrap" autocomplete="off"><label class="inl">Mesaj sayısı<input name="count" type="number" min="1" max="50" value="12" class="w70" required></label><label class="inl">Hattın kopma olasılığı<input name="loss" type="range" min="0" max="100" step="5" value="40"><b id="ex-loss" class="mono">%40</b></label><button type="submit" class="primary">Deneyi başlat</button></form>
+    <p class="note">Kopmaların yarısı mesaj broker'a varmadan, yarısı onay dönmeden olur. Deney kendi geçici broker'ını kullanır; çalışan bağlantılarınıza dokunmaz.</p></div>
+  <div id="ex-out"></div>
+</section>
+
+<!-- ======================================================= BİLGİ -->
+<section class="page" id="page-bilgi"><div id="info-root" class="infopage"><p class="muted">Yükleniyor…</p></div></section>
+</main>
+
+<dialog id="modal"><form method="dialog" id="modal-form"><div class="mhead"><h2 id="modal-title"></h2><button value="cancel" class="icon" formnovalidate>✕</button></div><div id="modal-body"></div><div class="mfoot" id="modal-foot"></div></form></dialog>
+<div id="toast"></div>
+
+<script src="/static/js/core.js"></script>
+<script src="/static/js/settings.js"></script>
+<script src="/static/js/broker.js"></script>
+<script src="/static/js/topics.js"></script>
+<script src="/static/js/publish.js"></script>
+<script src="/static/js/frames.js"></script>
+<script src="/static/js/dashboard.js"></script>
+<script src="/static/js/sim.js"></script>
+<script src="/static/js/experiment.js"></script>
+<script src="/static/js/info.js"></script>
+<script>App.start();</script>
+</body>
+</html>
